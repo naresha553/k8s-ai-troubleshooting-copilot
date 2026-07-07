@@ -1,0 +1,32 @@
+# Intentionally broken app — exits immediately to produce CrashLoopBackOff.
+# Use this to practice: kubectl describe pod, kubectl logs, and later the AI copilot.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: crashloop-app
+  namespace: demo
+  labels:
+    app: crashloop-app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: crashloop-app
+  template:
+    metadata:
+      labels:
+        app: crashloop-app
+    spec:
+      containers:
+        - name: crashloop
+          # Busybox image — small and fast to pull
+          image: busybox:1.36
+          # This command always fails → kubelet restarts the container → CrashLoopBackOff
+          command: ["sh", "-c", "echo 'ERROR: misconfigured startup command — exiting with code 1' && exit 1"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 50m
+              memory: 32Mi

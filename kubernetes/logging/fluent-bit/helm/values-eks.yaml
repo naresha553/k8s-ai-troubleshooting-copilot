@@ -1,0 +1,57 @@
+# Fluent Bit Helm values — AWS EKS track (use when EKS + managed OpenSearch are available)
+#
+# Install:
+#   helm upgrade --install fluent-bit fluent/fluent-bit \
+#     -n logging --create-namespace \
+#     -f kubernetes/logging/fluent-bit/values-eks.yaml
+#
+# Set OPENSEARCH_HOST to your OpenSearch domain endpoint before deploying.
+
+kind: DaemonSet
+
+config:
+  service: |
+    [SERVICE]
+        Flush         5
+        Log_Level     info
+        Daemon        off
+
+  inputs: |
+    [INPUT]
+        Name              tail
+        Tag               kube.*
+        Path              /var/log/containers/*.log
+        Parser            docker
+        DB                /var/log/flb_kube.db
+        Mem_Buf_Limit     5MB
+        Skip_Long_Lines   On
+
+  filters: |
+    [FILTER]
+        Name                kubernetes
+        Match               kube.*
+        Merge_Log           On
+        Keep_Log            Off
+        K8S-Logging.Parser  On
+
+  outputs: |
+    [OUTPUT]
+        Name            opensearch
+        Match           kube.*
+        Host            ${OPENSEARCH_HOST}
+        Port            443
+        Index           k8s-logs
+        AWS_Auth        On
+        AWS_Region      ${AWS_REGION}
+        tls             On
+        Logstash_Format On
+        Logstash_Prefix k8s-logs
+
+serviceAccount:
+  create: true
+  annotations:
+    # IRSA annotation — set after OpenSearch IAM role is created (Phase 3 AWS track)
+    eks.amazonaws.com/role-arn: arn:aws:iam::ACCOUNT_ID:role/fluent-bit-opensearch
+
+rbac:
+  create: true

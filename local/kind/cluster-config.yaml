@@ -1,0 +1,13 @@
+# kind cluster configuration for the local lab track.
+# kind runs Kubernetes inside Docker - no AWS EKS required.
+#
+# Usage:
+#   kind create cluster --name k8s-copilot --config local/kind/cluster-config.yaml
+
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+
+# Single control-plane node is enough for this sandbox lab.
+# No host port mappings by default (avoids port 8080 conflicts on Windows).
+nodes:
+  - role: control-plane

@@ -1,0 +1,85 @@
+# Fluent Bit Helm values — LOCAL lab track (kind + Docker OpenSearch on host)
+#
+# Ships all pod logs to OpenSearch running at host.docker.internal:9200
+# (Docker Desktop maps this to your Windows/Mac host from inside kind nodes)
+#
+# Install:
+#   helm repo add fluent https://fluent.github.io/helm-charts
+#   helm upgrade --install fluent-bit fluent/fluent-bit \
+#     -n logging --create-namespace \
+#     -f kubernetes/logging/fluent-bit/values-local.yaml
+
+# Run Fluent Bit on every node as a DaemonSet
+kind: DaemonSet
+
+# Enrich logs with Kubernetes metadata (pod name, namespace, labels)
+luaScripts: {}
+
+config:
+  service: |
+    [SERVICE]
+        Flush         5
+        Log_Level     info
+        Daemon        off
+        Parsers_File  parsers.conf
+
+  inputs: |
+    [INPUT]
+        Name              tail
+        Tag               kube.*
+        Path              /var/log/containers/*.log
+        Parser            docker
+        DB                /var/log/flb_kube.db
+        Mem_Buf_Limit     5MB
+        Skip_Long_Lines   On
+
+  filters: |
+    [FILTER]
+        Name                kubernetes
+        Match               kube.*
+        Kube_URL            https://kubernetes.default.svc:443
+        Kube_CA_File        /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+        Kube_Token_File     /var/run/secrets/kubernetes.io/serviceaccount/token
+        Merge_Log           On
+        Keep_Log            Off
+        K8S-Logging.Parser  On
+        K8S-Logging.Exclude On
+
+  outputs: |
+    [OUTPUT]
+        Name            opensearch
+        Match           kube.*
+        Host            host.docker.internal
+        Port            9200
+        Index           k8s-logs
+        Type            _doc
+        Suppress_Type_Name On
+        tls             Off
+        Logstash_Format On
+        Logstash_Prefix k8s-logs
+        Replace_Dots    On
+        Trace_Error     On
+
+# Resource limits — keep light for kind single-node cluster
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 200m
+    memory: 128Mi
+
+# Mount container logs from the host (required for tail input)
+volumeMounts:
+  - name: varlog
+    mountPath: /var/log
+volumes:
+  - name: varlog
+    hostPath:
+      path: /var/log
+
+serviceAccount:
+  create: true
+
+rbac:
+  create: true

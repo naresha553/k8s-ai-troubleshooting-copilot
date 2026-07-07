@@ -1,0 +1,25 @@
+# Copy this file to terraform.tfvars and customize for your sandbox account.
+# DO NOT commit terraform.tfvars if it contains sensitive values.
+
+aws_region   = "us-east-1"
+project_name = "k8s-copilot"
+environment  = "dev"
+
+# Networking
+vpc_cidr = "10.0.0.0/16"
+
+# EKS
+kubernetes_version = "1.29"
+
+# Cost-aware node group defaults (1 small node)
+node_instance_types = ["t3.small"]
+node_desired_size   = 1
+node_min_size       = 1
+node_max_size       = 2
+node_capacity_type  = "ON_DEMAND" # Change to "SPOT" for ~70% savings
+
+# Keep false to avoid CloudWatch log charges
+enable_control_plane_logs = false
+
+# Enable IRSA for Phase 3 (Fluent Bit → OpenSearch)
+enable_irsa = true

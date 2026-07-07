@@ -1,0 +1,7 @@
+# logging namespace — holds Fluent Bit DaemonSet
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: logging
+  labels:
+    app.kubernetes.io/part-of: k8s-copilot-lab

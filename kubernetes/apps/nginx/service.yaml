@@ -1,0 +1,16 @@
+# Exposes nginx inside the cluster (ClusterIP — no external load balancer needed for the lab)
+apiVersion: v1
+kind: Service
+metadata:
+  name: nginx
+  namespace: demo
+  labels:
+    app: nginx
+spec:
+  type: ClusterIP
+  selector:
+    app: nginx
+  ports:
+    - port: 80
+      targetPort: 80
+      protocol: TCP

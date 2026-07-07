@@ -1,0 +1,7 @@
+# demo namespace — holds sample apps for the troubleshooting lab
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: demo
+  labels:
+    app.kubernetes.io/part-of: k8s-copilot-lab

@@ -1,0 +1,59 @@
+# Local OpenSearch stack - replaces AWS OpenSearch for the lab.
+# Cost: $0 (runs on your machine). Stop with: docker compose down
+#
+# Security is DISABLED for local dev simplicity (never use this config in production).
+#
+# Usage:
+#   cd local/docker
+#   docker compose up -d
+#
+# OpenSearch API:  http://localhost:9200
+# Dashboards UI:   http://localhost:5601
+
+services:
+  opensearch:
+    image: opensearchproject/opensearch:2.11.1
+    container_name: k8s-copilot-opensearch
+    environment:
+      - discovery.type=single-node
+      - DISABLE_SECURITY_PLUGIN=true
+      - "OPENSEARCH_JAVA_OPTS=-Xms512m -Xmx512m"
+      - bootstrap.memory_lock=true
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+    ports:
+      - "9200:9200"
+      - "9600:9600"
+    volumes:
+      - opensearch-data:/usr/share/opensearch/data
+    networks:
+      - k8s-copilot-net
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:9200/_cluster/health | grep -qE 'green|yellow'"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+
+  opensearch-dashboards:
+    image: opensearchproject/opensearch-dashboards:2.11.1
+    container_name: k8s-copilot-dashboards
+    environment:
+      - OPENSEARCH_HOSTS=["http://opensearch:9200"]
+      - DISABLE_SECURITY_DASHBOARDS_PLUGIN=true
+    ports:
+      - "5601:5601"
+    depends_on:
+      opensearch:
+        condition: service_healthy
+    networks:
+      - k8s-copilot-net
+
+volumes:
+  opensearch-data:
+
+networks:
+  k8s-copilot-net:
+    driver: bridge

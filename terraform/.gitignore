@@ -1,0 +1,20 @@
+# .gitignore — Terraform and secrets
+
+# Terraform state (contains sensitive values)
+*.tfstate
+*.tfstate.*
+.terraform/
+
+# Variable files with real values
+terraform.tfvars
+*.auto.tfvars
+
+# Crash logs
+crash.log
+crash.*.log
+
+# Override files
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json

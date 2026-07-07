@@ -1,0 +1,8 @@
+# ServiceAccount for Fluent Bit — needs API access to enrich logs with pod metadata
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: fluent-bit
+  namespace: logging
+  labels:
+    app: fluent-bit
